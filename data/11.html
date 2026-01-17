@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بحر الكلمات المتقاطعة</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 420px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(15px);
+            padding: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57);
+            border-radius: 20px 20px 0 0;
+        }
+
+        header {
+            background: linear-gradient(135deg, #750D6E 0%, #002060 100%);
+            color: white;
+            padding: 12px 15px;
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            margin-top: 4px;
+        }
+
+        .app-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            font-size: 24px;
+        }
+
+        .header-center {
+            flex: 1;
+            text-align: center;
+            padding: 0 10px;
+        }
+
+        .title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 2px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 10px;
+        }
+
+        .level-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .game-content {
+            padding: 15px;
+        }
+
+        .score-panel {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            padding: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            border: 2px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .score-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .progress-bar-container {
+            background: rgba(102, 126, 234, 0.15);
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .grid-container {
+            background: linear-gradient(135deg, #4a9fd8 0%, #5ab7d8 100%);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 2px solid rgba(102, 126, 234, 0.15);
+            overflow-x: auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: url('blue-calm.gif');
+        }
+
+        .crossword-grid {
+            display: grid;
+            gap: 3px;
+            margin: 0 auto;
+            direction: rtl;
+            justify-content: center;
+        }
+
+        .grid-cell {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #2c3e50;
+            border: 2px solid #ddd;
+        }
+
+        .grid-cell.empty {
+            background: transparent;
+            border: none;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        .grid-cell.active {
+            background: rgba(135, 206, 250, 0.7);
+            border-color: #4a9fd8;
+            transform: scale(1.05);
+        }
+
+        .grid-cell.completed {
+            background: #9BC85A;
+            color: white;
+            border-color: #8ab84a;
+        }
+
+        .grid-cell:not(.empty):hover {
+            transform: scale(1.08);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .hint-display {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+            border: 2px solid #e0e0e0;
+            margin-bottom: 15px;
+            text-align: center;
+            position: relative;
+        }
+
+        .hint-icon {
+            position: absolute;
+            right: 15px;
+            width: 50px;
+            height: 50px;
+            background: #9BC85A;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .hint-text {
+            flex: 1;
+            padding-left: 70px;
+        }
+
+        .letter-input-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .letter-input-content {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            max-width: 90%;
+            width: 380px;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .input-word-display {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .input-letter-box {
+            width: 45px;
+            height: 55px;
+            border: 2px solid #4a9fd8;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 700;
+            background: rgba(135, 206, 250, 0.2);
+        }
+
+        .input-letter-box.filled {
+            background: rgba(135, 206, 250, 0.5);
+            color: #2c3e50;
+        }
+
+        .letters-selection {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .letter-btn {
+            width: 48px;
+            height: 48px;
+            border: none;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            background: #4a7fb8;
+            color: white;
+            transition: all 0.2s ease;
+        }
+
+        .letter-btn:hover:not(:disabled) {
+            transform: scale(1.1);
+            background: #3a6fa8;
+        }
+
+        .letter-btn:disabled {
+            opacity: 0.3;
+            background: #bbb;
+            cursor: not-allowed;
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-close {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #c41e3a;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-close:hover {
+            background: #a01828;
+            transform: translateY(-2px);
+        }
+
+        .btn-close-icon {
+            width: 30px;
+            height: 30px;
+            background: white;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #c41e3a;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .star {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            font-size: 24px;
+            animation: starFloat 1s ease-out forwards;
+        }
+
+        @keyframes starFloat {
+            0% {
+                opacity: 1;
+                transform: translateY(0) rotate(0deg) scale(0);
+            }
+            50% {
+                opacity: 1;
+                transform: translateY(-50px) rotate(180deg) scale(1.5);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) rotate(360deg) scale(0);
+            }
+        }
+
+        .completion-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .completion-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 30px;
+            padding: 50px 40px;
+            text-align: center;
+            max-width: 400px;
+            color: white;
+            animation: rewardPop 0.5s ease;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes rewardPop {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .completion-icon {
+            font-size: 100px;
+            margin-bottom: 25px;
+        }
+
+        .completion-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .completion-message {
+            font-size: 18px;
+            line-height: 1.8;
+            margin-bottom: 30px;
+            opacity: 0.95;
+        }
+
+        .balance-highlight {
+            color: #ffd700;
+            font-size: 22px;
+            font-weight: 800;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            display: block;
+            margin-top: 10px;
+        }
+
+        .completion-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .completion-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="app-icon">
+           <img src="icon.png" alt="أيقونة اللعبة">
+            </div>
+            <div class="header-center">
+                <div class="title">بحر الكلمات</div>
+                <div class="subtitle">اكتشف الكلمات</div>
+            </div>
+            <div class="level-badge" id="level-display">المرحلة 1</div>
+        </header>
+
+        <div class="game-content">
+            <div class="score-panel">
+                <div class="score-row">
+                    <div class="score-item">
+                        <span>🎯</span>
+                        <span>الرصيد: 2000</span>
+                        <span>🏆</span>
+                    </div>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+            </div>
+
+            <div class="grid-container">
+                <div class="crossword-grid" id="crossword-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="letter-input-overlay" id="letter-input-overlay">
+        <div class="letter-input-content">
+            <h3 id="word-hint-title" style="text-align: center; font-size: 20px; font-weight: 700; margin-bottom: 20px; color: #2c3e50;"></h3>
+            <div class="input-word-display" id="input-word-display"></div>
+            <div class="letters-selection" id="letters-selection"></div>
+            <div class="input-actions">
+                <button class="btn-close" onclick="closeInput()">
+                    <div class="btn-close-icon">✖</div>
+                    <span>إغلاق</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="completion-modal" id="completion-modal">
+        <div class="completion-content">
+            <div class="completion-icon">🎉</div>
+            <div class="completion-title">تهانينا!</div>
+            <div class="completion-message" id="completion-message"></div>
+            <button class="completion-btn" onclick="nextLevel()">المرحلة التالية</button>
+        </div>
+    </div>
+
+    <script>
+        let currentLevel = 0;
+        let totalScore = 0;
+        let completedWords = 0;
+        let selectedWord = null;
+        let currentInput = '';
+
+        const levels = [
+            {
+                name: 'المرحلة 11',
+                gridCols: 10,
+                gridRows: 10,
+                words: [
+
+                    { word: 'بنان', hint: 'أُصبع', startRow: 2, startCol: 2, direction: 'vertical' },
+                    { word: 'مشتل', hint: 'مكان لانتاج النباتات الصغيرة', startRow: 6, startCol: 3, direction: 'vertical' }, 
+                    { word: 'سويسرا', hint: 'دولة محايدة وسط اوروبا', startRow: 1, startCol: 5, direction: 'vertical' },
+                    { word: 'عمان', hint: 'عاصمة الأردن', startRow: 7, startCol: 1, direction: 'vertical' },
+                    { word: 'البحرين', hint: 'أصغر الدول العربية مساحة', startRow: 2, startCol: 7, direction: 'vertical' },
+                    { word: 'برموذا', hint: 'مثلث الاختفاء الغامض', startRow: 2, startCol: 2, direction: 'horizontal' },
+                    { word: 'ناب', hint: 'السِّن الطويل والمدبب', startRow: 4, startCol: 1, direction: 'horizontal' },
+                    { word: 'صريح', hint: 'مكشوف المعنى، لا لبس فيه', startRow: 5, startCol: 4, direction: 'horizontal' },
+                    { word: 'مستربين', hint: 'سلسلة كوميدية انجليزية', startRow: 8, startCol: 1, direction: 'horizontal' }
+
+
+
+                ]
+            }
+        ];
+
+        function initializeLevel() {
+            const level = levels[currentLevel];
+            document.getElementById('level-display').textContent = `${level.name}`;
+            completedWords = 0;
+            renderGrid(level);
+            updateProgress();
+        }
+
+        function renderGrid(level) {
+            const gridElement = document.getElementById('crossword-grid');
+            gridElement.innerHTML = '';
+            gridElement.style.gridTemplateColumns = `repeat(${level.gridCols}, 40px)`;
+            gridElement.style.justifyItems = 'center';
+            
+            const grid = [];
+            for (let i = 0; i < level.gridRows; i++) {
+                grid[i] = [];
+                for (let j = 0; j < level.gridCols; j++) {
+                    grid[i][j] = { letter: null, wordIndices: [] };
+                }
+            }
+            
+            level.words.forEach((word, wordIndex) => {
+                for (let i = 0; i < word.word.length; i++) {
+                    let row, col;
+                    if (word.direction === 'horizontal') {
+                        row = word.startRow;
+                        col = word.startCol + i;
+                    } else {
+                        row = word.startRow + i;
+                        col = word.startCol;
+                    }
+                    
+                    if (row < level.gridRows && col < level.gridCols) {
+                        grid[row][col].letter = word.word[i];
+                        grid[row][col].wordIndices.push(wordIndex);
+                    }
+                }
+            });
+            
+            for (let row = 0; row < level.gridRows; row++) {
+                for (let col = 0; col < level.gridCols; col++) {
+                    const cellDiv = document.createElement('div');
+                    
+                    if (grid[row][col].letter) {
+                        cellDiv.className = 'grid-cell';
+                        cellDiv.dataset.row = row;
+                        cellDiv.dataset.col = col;
+                        cellDiv.dataset.letter = grid[row][col].letter;
+                        cellDiv.onclick = () => selectCellWord(row, col);
+                    } else {
+                        cellDiv.className = 'grid-cell empty';
+                    }
+                    
+                    gridElement.appendChild(cellDiv);
+                }
+            }
+        }
+
+        function selectCellWord(row, col) {
+            const level = levels[currentLevel];
+            
+            const wordObj = level.words.find(word => {
+                if (word.completed) return false;
+                
+                for (let i = 0; i < word.word.length; i++) {
+                    let r, c;
+                    if (word.direction === 'horizontal') {
+                        r = word.startRow;
+                        c = word.startCol + i;
+                    } else {
+                        r = word.startRow + i;
+                        c = word.startCol;
+                    }
+                    
+                    if (r === row && c === col) {
+                        return true;
+                    }
+                }
+                return false;
+            });
+            
+            if (!wordObj) return;
+            
+            selectedWord = wordObj;
+            
+            document.querySelectorAll('.grid-cell').forEach(cell => {
+                cell.classList.remove('active');
+            });
+            
+            for (let i = 0; i < wordObj.word.length; i++) {
+                let r, c;
+                if (wordObj.direction === 'horizontal') {
+                    r = wordObj.startRow;
+                    c = wordObj.startCol + i;
+                } else {
+                    r = wordObj.startRow + i;
+                    c = wordObj.startCol;
+                }
+                
+                const cell = document.querySelector(`.grid-cell[data-row="${r}"][data-col="${c}"]`);
+                if (cell) {
+                    cell.classList.add('active');
+                }
+            }
+            
+            openLetterInput(wordObj);
+        }
+
+        function openLetterInput(wordObj) {
+            currentInput = '';
+            const overlay = document.getElementById('letter-input-overlay');
+            const wordDisplay = document.getElementById('input-word-display');
+            const lettersSelection = document.getElementById('letters-selection');
+            const hintTitle = document.getElementById('word-hint-title');
+            
+            hintTitle.textContent = wordObj.hint;
+            
+            // مربعات الإدخال
+            wordDisplay.innerHTML = '';
+            
+            // البحث عن الحروف المشتركة مع الكلمات المكتملة
+            const sharedLetters = {};
+            const level = levels[currentLevel];
+            
+            for (let i = 0; i < wordObj.word.length; i++) {
+                let r, c;
+                if (wordObj.direction === 'horizontal') {
+                    r = wordObj.startRow;
+                    c = wordObj.startCol + i;
+                } else {
+                    r = wordObj.startRow + i;
+                    c = wordObj.startCol;
+                }
+                
+                // البحث في الكلمات المكتملة عن حرف مشترك في نفس الموقع
+                for (let completedWord of level.words) {
+                    if (completedWord.completed && completedWord !== wordObj) {
+                        for (let j = 0; j < completedWord.word.length; j++) {
+                            let cr, cc;
+                            if (completedWord.direction === 'horizontal') {
+                                cr = completedWord.startRow;
+                                cc = completedWord.startCol + j;
+                            } else {
+                                cr = completedWord.startRow + j;
+                                cc = completedWord.startCol;
+                            }
+                            
+                            if (r === cr && c === cc) {
+                                sharedLetters[i] = completedWord.word[j];
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // إنشاء مربعات الإدخال وملء الحروف المشتركة
+            for (let i = 0; i < wordObj.word.length; i++) {
+                const box = document.createElement('div');
+                box.className = 'input-letter-box';
+                
+                if (sharedLetters[i]) {
+                    box.textContent = sharedLetters[i];
+                    box.classList.add('filled');
+                    box.style.background = '#9BC85A';
+                    box.style.color = 'white';
+                    currentInput += sharedLetters[i];
+                }
+                
+                wordDisplay.appendChild(box);
+            }
+            
+            const letters = generateLetters(wordObj.word);
+            lettersSelection.innerHTML = '';
+            letters.forEach((letter, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'letter-btn';
+                btn.textContent = letter;
+                btn.onclick = () => selectLetter(letter, index);
+                lettersSelection.appendChild(btn);
+            });
+            
+            overlay.style.display = 'flex';
+        }
+
+        function generateLetters(word) {
+            const wordLetters = word.split('');
+            const extraLetters = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
+            const numExtra = Math.max(3, 7 - wordLetters.length);
+            
+            for (let i = 0; i < numExtra; i++) {
+                const randomLetter = extraLetters[Math.floor(Math.random() * extraLetters.length)];
+                wordLetters.push(randomLetter);
+            }
+            
+            return wordLetters.sort(() => Math.random() - 0.5);
+        }
+
+        function selectLetter(letter, index) {
+            const boxes = document.querySelectorAll('.input-letter-box');
+            
+            // البحث عن المربع الذي يجب ملؤه (أول مربع غير أخضر وغير ممتلئ)
+            let targetBoxIndex = -1;
+            for (let i = 0; i < boxes.length; i++) {
+                const isGreenBox = (boxes[i].style.background === 'rgb(155, 200, 90)' || 
+                                   boxes[i].style.background === '#9BC85A');
+                const isFilledByUser = (boxes[i].classList.contains('filled') && !isGreenBox);
+                
+                if (!isGreenBox && !isFilledByUser) {
+                    targetBoxIndex = i;
+                    break;
+                }
+            }
+            
+            if (targetBoxIndex === -1) return;
+            
+            const btns = document.querySelectorAll('.letter-btn');
+            btns[index].disabled = true;
+            
+            boxes[targetBoxIndex].textContent = letter;
+            boxes[targetBoxIndex].classList.add('filled');
+            
+            // إعادة بناء الكلمة الكاملة من جميع المربعات
+            currentInput = '';
+            for (let i = 0; i < boxes.length; i++) {
+                if (boxes[i].textContent) {
+                    currentInput += boxes[i].textContent;
+                }
+            }
+            
+            if (currentInput.length === selectedWord.word.length) {
+                setTimeout(() => checkWord(), 300);
+            }
+        }
+
+        function checkWord() {
+            if (currentInput === selectedWord.word) {
+                selectedWord.completed = true;
+                completedWords++;
+                totalScore += 20;
+                
+                for (let i = 0; i < selectedWord.word.length; i++) {
+                    let r, c;
+                    if (selectedWord.direction === 'horizontal') {
+                        r = selectedWord.startRow;
+                        c = selectedWord.startCol + i;
+                    } else {
+                        r = selectedWord.startRow + i;
+                        c = selectedWord.startCol;
+                    }
+                    
+                    const cell = document.querySelector(`.grid-cell[data-row="${r}"][data-col="${c}"]`);
+                    if (cell) {
+                        cell.classList.remove('active');
+                        cell.classList.add('completed');
+                        cell.textContent = selectedWord.word[i];
+                    }
+                }
+                
+                createStars();
+                updateProgress();
+                closeInput();
+                
+                if (completedWords === levels[currentLevel].words.length) {
+                    setTimeout(() => showCompletion(), 1000);
+                }
+            } else {
+                const boxes = document.querySelectorAll('.input-letter-box');
+                boxes.forEach(box => {
+                    box.style.animation = 'shake 0.5s';
+                });
+                setTimeout(() => {
+                    boxes.forEach(box => box.style.animation = '');
+                    clearInput();
+                }, 500);
+            }
+        }
+
+        function clearInput() {
+            const boxes = document.querySelectorAll('.input-letter-box');
+            
+            boxes.forEach(box => {
+                // إذا كان الصندوق يحتوي على حرف مشترك (أخضر)، احتفظ به
+                const isGreenBox = (box.style.background === 'rgb(155, 200, 90)' || 
+                                   box.style.background === '#9BC85A');
+                if (!isGreenBox) {
+                    box.textContent = '';
+                    box.classList.remove('filled');
+                }
+            });
+            
+            // إعادة بناء currentInput من الحروف الخضراء فقط
+            currentInput = '';
+            for (let i = 0; i < boxes.length; i++) {
+                if (boxes[i].textContent) {
+                    currentInput += boxes[i].textContent;
+                }
+            }
+            
+            document.querySelectorAll('.letter-btn').forEach(btn => {
+                btn.disabled = false;
+            });
+        }
+
+        function closeInput() {
+            document.getElementById('letter-input-overlay').style.display = 'none';
+            document.querySelectorAll('.grid-cell').forEach(cell => {
+                cell.classList.remove('active');
+            });
+        }
+
+        function updateProgress() {
+            const level = levels[currentLevel];
+            const progress = (completedWords / level.words.length) * 100;
+            document.getElementById('progress-bar').style.width = progress + '%';
+        }
+
+        function createStars() {
+            const starCount = 15;
+            const emojis = ['⭐', '✨', '🌟', '💫'];
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                star.style.left = Math.random() * window.innerWidth + 'px';
+                star.style.top = Math.random() * window.innerHeight + 'px';
+                document.body.appendChild(star);
+                
+                setTimeout(() => star.remove(), 1000);
+            }
+        }
+
+        function showCompletion() {
+            const modal = document.getElementById('completion-modal');
+            const message = document.getElementById('completion-message');
+            
+            message.innerHTML = `مبروك! لقد اجتزت المرحلة بنجاح<br>و حصلت على 200 نقطة<span class="balance-highlight">رصيدك الحالي: 2200 نقطة + 🏆⭐</span>`;
+            
+            modal.style.display = 'flex';
+        }
+
+        function nextLevel() {
+            window.location.href = 'bahr12.html';
+        }
+
+        initializeLevel();
+    </script>
+</body>
+</html>
